@@ -123,19 +123,25 @@ def init_db(admin_email="admin@visionai.com", admin_password="Admin123!",
     for k, v in DEFAULT_CONFIG.items():
         con.execute("INSERT OR IGNORE INTO configuracion (clave, valor) VALUES (?, ?)", (k, v))
 
+    # Cuentas iniciales: se crea cada una que no exista (también en bases de la versión anterior).
+    def existe(correo):
+        return con.execute("SELECT 1 FROM usuarios WHERE correo = ?", (correo,)).fetchone() is not None
+
+    now = _now()
     if con.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 0:
-        now = _now()
         con.execute(
             "INSERT INTO usuarios (nombre, correo, password_hash, rol, activo, creado) VALUES (?,?,?,?,1,?)",
             ("Administrador", admin_email.lower(), hash_password(admin_password), "Administrador", now),
         )
-        if demo_operator:
+    if demo_operator:
+        if not existe("operador@visionai.com"):
             con.execute(
                 "INSERT INTO usuarios (nombre, correo, password_hash, rol, activo, creado, plan, empresa) "
                 "VALUES (?,?,?,?,1,?,?,?)",
                 ("Operador Demo", "operador@visionai.com", hash_password("Operador123!"), "Operador", now,
                  "Básico", "Electrónica del Norte"),
             )
+        if not existe("premium@visionai.com"):
             vence = (date.today() + timedelta(days=365)).isoformat()
             cur = con.execute(
                 "INSERT INTO usuarios (nombre, correo, password_hash, rol, activo, creado, plan, plan_vence, empresa) "
@@ -150,6 +156,9 @@ def init_db(admin_email="admin@visionai.com", admin_password="Admin123!",
                  "Manufacturas SMT del Pacífico", "Activa", now, date.today().isoformat(), vence,
                  "Cuenta de demostración"),
             )
+    # la versión anterior guardaba otra versión del modelo
+    con.execute("UPDATE configuracion SET valor = ? WHERE clave = 'version_modelo' AND valor = 'visionai-mlp-v1'",
+                (DEFAULT_CONFIG["version_modelo"],))
     con.commit()
     con.close()
 
