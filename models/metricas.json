@@ -1,49 +1,53 @@
 {
-  "version": "visionai-mlp-v1",
-  "arquitectura": "MLP (256, 128), alpha=0.01",
+  "version": "visionai-mlp-v2",
+  "arquitectura": "Ensamble de 3 MLP (256, 128), alpha=0.01",
   "imagenes": {
-    "train": 560,
-    "val": 120,
-    "test": 120
+    "train": 1610,
+    "val": 345,
+    "test": 345
   },
-  "zonas_test": 301,
-  "exactitud_zonas_test": 0.973421926910299,
+  "datasets": {
+    "Placa real PCB-Q100": 1500,
+    "Placas sintéticas A100-D400": 800
+  },
+  "zonas_test": 857,
+  "exactitud_zonas_test": 0.9673278879813302,
   "por_clase": {
     "faltante": {
-      "precision": 0.929,
-      "recall": 0.929,
-      "f1-score": 0.929,
-      "support": 28.0
+      "precision": 0.966,
+      "recall": 0.977,
+      "f1-score": 0.971,
+      "support": 87.0
     },
     "desplazado": {
-      "precision": 0.974,
-      "recall": 0.925,
-      "f1-score": 0.949,
-      "support": 40.0
+      "precision": 0.857,
+      "recall": 0.928,
+      "f1-score": 0.891,
+      "support": 97.0
     },
     "orientacion": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 31.0
+      "precision": 0.964,
+      "recall": 0.906,
+      "f1-score": 0.934,
+      "support": 117.0
     },
     "soldadura": {
-      "precision": 1.0,
+      "precision": 0.989,
       "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 31.0
+      "f1-score": 0.995,
+      "support": 94.0
     },
     "danado": {
-      "precision": 0.879,
-      "recall": 0.935,
-      "f1-score": 0.906,
-      "support": 31.0
+      "precision": 0.962,
+      "recall": 0.904,
+      "f1-score": 0.932,
+      "support": 83.0
     },
     "ruido": {
-      "precision": 0.993,
-      "recall": 0.993,
-      "f1-score": 0.993,
-      "support": 140.0
+      "precision": 0.995,
+      "recall": 1.0,
+      "f1-score": 0.997,
+      "support": 379.0
     }
   },
   "matriz_confusion": {
@@ -57,74 +61,120 @@
     ],
     "valores": [
       [
-        26,
-        0,
-        0,
-        0,
+        85,
         1,
+        0,
+        0,
+        0,
         1
       ],
       [
         1,
-        37,
+        90,
+        3,
+        0,
+        3,
+        0
+      ],
+      [
+        1,
+        10,
+        106,
         0,
         0,
-        2,
         0
       ],
       [
         0,
         0,
-        31,
         0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        31,
+        94,
         0,
         0
       ],
       [
         1,
+        4,
         1,
-        0,
-        0,
-        29,
-        0
+        1,
+        75,
+        1
       ],
       [
         0,
         0,
         0,
         0,
-        1,
-        139
+        0,
+        379
       ]
     ]
   },
   "nivel_imagen": {
-    "exactitud": 0.983,
+    "exactitud": 0.951,
     "tabla": {
       "Aprobado": {
-        "Aprobado": 34,
+        "Aprobado": 77,
         "Defectuoso": 0,
         "Revisión manual": 0
       },
       "Defectuoso": {
-        "Aprobado": 1,
-        "Defectuoso": 84,
-        "Revisión manual": 1
+        "Aprobado": 2,
+        "Defectuoso": 251,
+        "Revisión manual": 15
       }
     },
     "umbral": 0.8
   },
   "deteccion_defectos": {
-    "correctos": 142,
-    "total": 148,
-    "tasa": 0.959
+    "correctos": 419,
+    "total": 441,
+    "tasa": 0.95
+  },
+  "por_dataset": {
+    "Placa real PCB-Q100": {
+      "imagenes": 225,
+      "exactitud": 0.942,
+      "tabla": {
+        "Aprobado": {
+          "Aprobado": 43,
+          "Defectuoso": 0,
+          "Revisión manual": 0
+        },
+        "Defectuoso": {
+          "Aprobado": 1,
+          "Defectuoso": 169,
+          "Revisión manual": 12
+        }
+      },
+      "umbral": 0.8,
+      "deteccion_defectos": {
+        "correctos": 279,
+        "total": 293,
+        "tasa": 0.952
+      }
+    },
+    "Placas sintéticas A100-D400": {
+      "imagenes": 120,
+      "exactitud": 0.967,
+      "tabla": {
+        "Aprobado": {
+          "Aprobado": 34,
+          "Defectuoso": 0,
+          "Revisión manual": 0
+        },
+        "Defectuoso": {
+          "Aprobado": 1,
+          "Defectuoso": 82,
+          "Revisión manual": 3
+        }
+      },
+      "umbral": 0.8,
+      "deteccion_defectos": {
+        "correctos": 140,
+        "total": 148,
+        "tasa": 0.946
+      }
+    }
   }
 }

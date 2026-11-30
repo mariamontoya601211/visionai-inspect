@@ -1,5 +1,7 @@
-streamlit
+streamlit>=1.41
 opencv-python-headless
 numpy
 pillow
 pandas
+reportlab
+openpyxl

@@ -33,8 +33,8 @@ NOMBRES_ES = {
     "ruido": "Sin defecto",
 }
 COLORES = {  # BGR
-    "faltante": (38, 38, 220), "desplazado": (0, 140, 255), "orientacion": (200, 60, 200),
-    "soldadura": (220, 160, 0), "danado": (30, 30, 140),
+    "faltante": (40, 40, 230), "desplazado": (0, 150, 255), "orientacion": (200, 60, 200),
+    "soldadura": (230, 150, 20), "danado": (150, 60, 255),
 }
 
 
@@ -63,8 +63,36 @@ def partes():
     return sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(REF_DIR, "*.png")))
 
 
+_cache_refs = {}
+
+
 def referencia(parte):
-    return cv2.imread(os.path.join(REF_DIR, f"{parte}.png"))
+    path = os.path.join(REF_DIR, f"{parte}.png")
+    try:
+        mt = os.path.getmtime(path)
+    except OSError:
+        return None
+    if parte not in _cache_refs or _cache_refs[parte][0] != mt:
+        _cache_refs[parte] = (mt, cv2.imread(path))
+    return _cache_refs[parte][1]
+
+
+def _miniatura(bgr):
+    g = cv2.cvtColor(cv2.resize(bgr, (96, 72), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY).astype(np.float32)
+    g -= g.mean()
+    return g / (np.linalg.norm(g) + 1e-6)
+
+
+def candidatas(img_bgr, n=2):
+    """Ordena las referencias por parecido global (rápido) y devuelve las n más probables."""
+    m = _miniatura(img_bgr)
+    pts = []
+    for p in partes():
+        ref = referencia(p)
+        if ref is not None:
+            pts.append((float((m * _miniatura(ref)).sum()), p))
+    pts.sort(reverse=True)
+    return [p for _, p in pts[:n]]
 
 
 def guardar_referencia(parte, pil_img):
@@ -82,7 +110,7 @@ def _dibujar(img_bgr, zonas, umbral):
         x0, y0, x1, y1 = z["caja"]
         x0, y0, x1, y1 = x0 - 4, y0 - 4, x1 + 4, y1 + 4
         col = COLORES.get(z["clase"], (0, 200, 255)) if z["conf"] >= umbral else (0, 200, 255)
-        cv2.rectangle(out, (x0, y0), (x1, y1), col, 2, cv2.LINE_AA)
+        cv2.rectangle(out, (x0, y0), (x1, y1), col, 3, cv2.LINE_AA)
         label = f'{nombre_es(z["clase"])} {z["conf"]*100:.0f}%'
         (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)
         ty = y0 - 4 if y0 - th - 6 > 0 else y1 + th + 6
@@ -105,7 +133,7 @@ def predict(modelo, pil_img, umbral, parte=AUTO):
     if modelo is None:
         raise RuntimeError("Modelo no disponible.")
     img = cv2.cvtColor(np.array(pil_img.convert("RGB")), cv2.COLOR_RGB2BGR)
-    opciones = partes() if parte == AUTO else [parte]
+    opciones = candidatas(img, 2) if parte == AUTO else [parte]
     if not opciones:
         raise RuntimeError("No hay imágenes de referencia cargadas.")
 

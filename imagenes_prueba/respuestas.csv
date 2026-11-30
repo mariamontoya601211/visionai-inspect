@@ -1,21 +1,18 @@
 archivo,numero_parte,defectos_reales
-PCB-A100_172.jpg,PCB-A100,desplazado
-PCB-A100_179.jpg,PCB-A100,faltante
-PCB-A100_180.jpg,PCB-A100,ok
-PCB-A100_195.jpg,PCB-A100,orientacion
-PCB-A100_196.jpg,PCB-A100,soldadura
-PCB-B200_170.jpg,PCB-B200,faltante
-PCB-B200_173.jpg,PCB-B200,ok
-PCB-B200_174.jpg,PCB-B200,desplazado
-PCB-B200_176.jpg,PCB-B200,orientacion
-PCB-B200_177.jpg,PCB-B200,soldadura
-PCB-B200_186.jpg,PCB-B200,danado
-PCB-C300_171.jpg,PCB-C300,ok
-PCB-C300_173.jpg,PCB-C300,faltante
-PCB-C300_198.jpg,PCB-C300,soldadura
-PCB-C300_188.jpg,PCB-C300,danado
-PCB-C300_193.jpg,PCB-C300,orientacion
-PCB-C300_195.jpg,PCB-C300,desplazado
-PCB-D400_172.jpg,PCB-D400,faltante
-PCB-D400_173.jpg,PCB-D400,ok
-PCB-D400_180.jpg,PCB-D400,desplazado
+PCB-Q100_foto_original_ok.jpg,PCB-Q100,ok
+PCB-Q100_1279.jpg,PCB-Q100,ok
+PCB-Q100_1291.jpg,PCB-Q100,ok
+PCB-Q100_1293.jpg,PCB-Q100,ok
+PCB-Q100_1310.jpg,PCB-Q100,faltante (ic10)
+PCB-Q100_1333.jpg,PCB-Q100,faltante (cap_e35)
+PCB-Q100_1283.jpg,PCB-Q100,desplazado (ic4)
+PCB-Q100_1286.jpg,PCB-Q100,desplazado (cap_e7)
+PCB-Q100_1277.jpg,PCB-Q100,orientacion (ic_small5)
+PCB-Q100_1280.jpg,PCB-Q100,orientacion (cap_e21)
+PCB-Q100_1276.jpg,PCB-Q100,soldadura (cap_e37)
+PCB-Q100_1306.jpg,PCB-Q100,soldadura (cap_e27)
+PCB-Q100_1281.jpg,PCB-Q100,danado (ic5)
+PCB-Q100_1311.jpg,PCB-Q100,danado (ic13)
+PCB-Q100_1275.jpg,PCB-Q100,orientacion (cap_e27); soldadura (inductor2)
+PCB-Q100_1278.jpg,PCB-Q100,soldadura (cap_e24); faltante (cap_e17)
+PCB-Q100_1282.jpg,PCB-Q100,danado (cap_e18); faltante (cap_e28)
