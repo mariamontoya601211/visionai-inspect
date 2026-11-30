@@ -87,7 +87,10 @@ _init()
 st.markdown(
     """
     <style>
-    #MainMenu, footer, [data-testid="stToolbar"] {visibility: hidden;}
+    #MainMenu, footer {visibility: hidden;}
+    /* asegura que la página siempre se pueda desplazar */
+    [data-testid="stMain"], section.main {overflow-y: auto !important;}
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {overflow-y: auto !important;}
     .block-container {padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1280px;}
     h1, h2, h3 {letter-spacing: -.01em;}
 
@@ -117,7 +120,7 @@ st.markdown(
     .page-head .t {font-size: 1.65rem; font-weight: 800; color: #0f172a; display:flex; gap:.6rem; align-items:center;}
     .page-head .s {color: #64748b; font-size: .95rem; margin-top: .15rem;}
     .kpi {background:#fff; border:1px solid #e5e9f0; border-radius:14px; padding:.95rem 1.1rem;
-          box-shadow: 0 1px 2px rgba(15,23,42,.04); height:100%;}
+          box-shadow: 0 1px 2px rgba(15,23,42,.04);}
     .kpi .lbl {color:#64748b; font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em;}
     .kpi .val {font-size:1.75rem; font-weight:800; color:#0f172a; margin-top:.15rem;}
     .kpi .sub {color:#94a3b8; font-size:.78rem;}
@@ -126,14 +129,14 @@ st.markdown(
     .chip {display:inline-block; padding:.12rem .6rem; border-radius:999px; font-size:.72rem; font-weight:700;}
     .chip-premium {background:linear-gradient(90deg,#f59e0b,#d97706); color:#fff !important;}
     .chip-basico {background:#e2e8f0; color:#334155 !important;}
-    .plan-card {background:#fff; border:1px solid #e5e9f0; border-radius:16px; padding:1.3rem 1.4rem; height:100%;}
+    .plan-card {background:#fff; border:1px solid #e5e9f0; border-radius:16px; padding:1.3rem 1.4rem;}
     .plan-card.destacado {border:2px solid #2563eb; box-shadow:0 8px 24px rgba(37,99,235,.12);}
     .plan-card .precio {font-size:2rem; font-weight:800; color:#0f172a;}
     .plan-card ul {padding-left:1.1rem; margin:.6rem 0 0 0;} .plan-card li {margin:.25rem 0; color:#334155;}
     .upsell {background:linear-gradient(135deg,#0f1e3d,#1d4ed8); color:#fff; border-radius:18px; padding:1.8rem 2rem;}
     .upsell h3 {color:#fff; margin:0 0 .4rem 0;} .upsell p, .upsell li {color:#dbe4f3;}
     .hero {background:linear-gradient(135deg,#0f1e3d 0%,#1e3a8a 60%,#2563eb 100%); color:#fff;
-           border-radius:20px; padding:2.2rem 2.2rem; height:100%;}
+           border-radius:20px; padding:2.2rem 2.2rem;}
     .hero h1 {color:#fff; font-size:2rem; margin:.4rem 0 .6rem 0;} .hero p, .hero li {color:#dbe4f3;}
     .muted {color:#64748b; font-size:.9rem;}
     div[data-testid="stMetric"] {background:#fff; border:1px solid #e5e9f0; padding:.8rem 1rem; border-radius:12px;}
