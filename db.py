@@ -19,11 +19,15 @@ DB_PATH = os.path.join(DATA_DIR, "visionai.db")
 DEFAULT_CONFIG = {
     "umbral_confianza": "0.80",
     "version_modelo": "visionai-mlp-v2",
-    "limite_basico": "50",          # inspecciones por mes en el plan Básico
-    "precio_mensual": "1499",       # MXN
-    "precio_anual": "14990",        # MXN
+    # Precios y límites del modelo financiero (VisionAI_Inspect_Modelo_Financiero.xlsx, hoja Supuestos)
+    "precio_basico": "2990",            # MXN por planta al mes
+    "precio_profesional": "5990",       # MXN por planta al mes (plan Profesional = funciones Premium)
+    "cuota_implementacion": "5000",     # MXN, pago único por cliente nuevo
+    "limite_basico_mes": "1000",        # inspecciones al mes
+    "limite_profesional_mes": "3000",   # inspecciones al mes
 }
-PLANES = ["Básico", "Premium"]
+PLANES = ["Básico", "Premium"]          # "Premium" se muestra como plan Profesional
+NOMBRE_PLAN = {"Básico": "Básico", "Premium": "Profesional"}
 
 
 def _conn():
@@ -142,7 +146,7 @@ def init_db(admin_email="admin@visionai.com", admin_password="Admin123!",
                  "Básico", "Electrónica del Norte"),
             )
         if not existe("premium@visionai.com"):
-            vence = (date.today() + timedelta(days=365)).isoformat()
+            vence = (date.today() + timedelta(days=30)).isoformat()
             cur = con.execute(
                 "INSERT INTO usuarios (nombre, correo, password_hash, rol, activo, creado, plan, plan_vence, empresa) "
                 "VALUES (?,?,?,?,1,?,?,?,?)",
@@ -152,7 +156,7 @@ def init_db(admin_email="admin@visionai.com", admin_password="Admin123!",
             con.execute(
                 "INSERT INTO suscripciones (usuario_id, plan, periodo, monto, empresa, estado, fecha_solicitud, "
                 "fecha_inicio, fecha_fin, nota) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (cur.lastrowid, "Premium", "Anual", float(DEFAULT_CONFIG["precio_anual"]),
+                (cur.lastrowid, "Premium", "Mensual", float(DEFAULT_CONFIG["precio_profesional"]),
                  "Manufacturas SMT del Pacífico", "Activa", now, date.today().isoformat(), vence,
                  "Cuenta de demostración"),
             )
@@ -313,6 +317,14 @@ def cancelar_suscripcion(sus_id):
         con.execute("UPDATE usuarios SET plan='Básico', plan_vence=NULL WHERE id=?", (s["usuario_id"],))
         con.commit()
     con.close()
+
+
+def limite_mensual(user):
+    """Inspecciones al mes incluidas en el plan (None = sin límite para el administrador)."""
+    if user.get("rol") == "Administrador":
+        return None
+    cfg = get_config()
+    return int(cfg["limite_profesional_mes"] if es_premium(user) else cfg["limite_basico_mes"])
 
 
 def inspecciones_mes(usuario_id):
