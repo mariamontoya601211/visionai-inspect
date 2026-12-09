@@ -4,7 +4,7 @@ Instituto Tecnológico de Sonora - Global Project
 Pantallas del Entregable 3:
   P01 Login · P02 Dashboard · P03 Nueva inspección · P04 Resultado · P05 Historial/Detalle
   P06 Administración (Usuarios / Suscripciones / Configuración) · Mi perfil
-Sección Premium (clientes con suscripción):
+Sección Premium = plan Profesional (clientes con suscripción):
   Inspección por lote · Analítica de calidad · Reportes y certificados · Revisión humana · Mi plan
 """
 import io
@@ -88,10 +88,8 @@ st.markdown(
     """
     <style>
     #MainMenu, footer {visibility: hidden;}
-    /* asegura que la página siempre se pueda desplazar */
-    [data-testid="stMain"], section.main {overflow-y: auto !important;}
-    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {overflow-y: auto !important;}
-    .block-container {padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1280px;}
+    /* deja espacio para la barra superior de Streamlit (Share, estrella, lápiz) */
+    .block-container {padding-top: 4.5rem; padding-bottom: 3rem; max-width: 1280px;}
     h1, h2, h3 {letter-spacing: -.01em;}
 
     /* ---- barra lateral ---- */
@@ -170,7 +168,7 @@ def badge(resultado):
 
 def plan_chip(user):
     if db.es_premium(user) and user["rol"] != "Administrador":
-        return '<span class="chip chip-premium">PREMIUM</span>'
+        return '<span class="chip chip-premium">PROFESIONAL · PREMIUM</span>'
     if user["rol"] == "Administrador":
         return '<span class="chip chip-premium">ADMIN · TODO INCLUIDO</span>'
     return '<span class="chip chip-basico">BÁSICO</span>'
@@ -231,22 +229,22 @@ def go(page):
 
 def upsell(funcion):
     cfg = db.get_config()
-    head(funcion, "Función exclusiva para clientes con suscripción Premium.", premium=True)
+    head(funcion, "Función exclusiva del plan Profesional (Premium).", premium=True)
     c1, c2 = st.columns([1.5, 1])
     c1.markdown(
-        f"""<div class="upsell"><h3>🔒 Desbloquea {funcion} con VisionAI Premium</h3>
+        f"""<div class="upsell"><h3>🔒 Desbloquea {funcion} con el plan Profesional</h3>
         <p>Lleva la inspección de tu planta al siguiente nivel:</p>
         <ul><li><b>Inspección por lote:</b> analiza hasta {MAX_LOTE} tarjetas en una sola carga.</li>
         <li><b>Analítica de calidad:</b> First Pass Yield, Pareto de defectos y tendencias.</li>
         <li><b>Certificados de calidad en PDF</b> por lote para tus clientes y auditorías.</li>
         <li><b>Revisión humana</b> trazable y exportación a Excel.</li>
-        <li><b>Inspecciones ilimitadas</b> (el plan Básico incluye {cfg['limite_basico']} al mes).</li></ul>
-        <p style="margin-top:.8rem"><b>Desde ${int(float(cfg['precio_mensual'])):,} MXN/mes</b></p></div>""",
+        <li><b>Hasta {int(cfg['limite_profesional_mes']):,} inspecciones al mes</b> (Básico: {int(cfg['limite_basico_mes']):,}) y multiusuario.</li></ul>
+        <p style="margin-top:.8rem"><b>${int(float(cfg['precio_profesional'])):,} MXN por planta al mes</b></p></div>""",
         unsafe_allow_html=True)
     with c2:
         st.write("")
         st.write("")
-        if st.button("Ver planes y suscribirme", type="primary", icon=":material/workspace_premium:"):
+        if st.button("Ver planes y cambiar a Profesional", type="primary", icon=":material/workspace_premium:"):
             go("Mi plan")
         st.caption("La activación la realiza el administrador de tu cuenta.")
 
@@ -293,7 +291,7 @@ def page_login():
             st.markdown("| Perfil | Correo | Contraseña |\n|---|---|---|\n"
                         "| Administrador | admin@visionai.com | Admin123! |\n"
                         "| Operador (Básico) | operador@visionai.com | Operador123! |\n"
-                        "| Cliente Premium | premium@visionai.com | Premium123! |")
+                        "| Cliente Profesional (Premium) | premium@visionai.com | Premium123! |")
 
 
 # ------------------------------------------------------------------ P02 Dashboard
@@ -310,19 +308,20 @@ def page_dashboard(user):
           ("Revisión manual", s["revision"], "no se liberan automáticamente", COLOR["Revisión manual"])])
     st.write("")
 
-    if not admin and not db.es_premium(user):
-        lim = int(db.get_config()["limite_basico"])
+    if not admin:
+        lim = db.limite_mensual(user)
         usadas = db.inspecciones_mes(user["id"])
         with st.container(border=True):
             c1, c2 = st.columns([3, 1])
-            c1.markdown(f"**Plan Básico:** {usadas} de {lim} inspecciones usadas este mes.")
+            c1.markdown(f"**Plan {db.NOMBRE_PLAN.get(user['plan'], 'Básico') if db.es_premium(user) else 'Básico'}:** "
+                        f"{usadas:,} de {lim:,} inspecciones usadas este mes.")
             c1.progress(min(usadas / lim, 1.0) if lim else 1.0)
-            if c2.button("Mejorar a Premium", icon=":material/workspace_premium:"):
+            if not db.es_premium(user) and c2.button("Cambiar a Profesional", icon=":material/workspace_premium:"):
                 go("Mi plan")
     if admin:
         pend = [x for x in db.list_suscripciones() if x["estado"] == "Pendiente"]
         if pend:
-            st.info(f"Tienes **{len(pend)}** solicitud(es) de suscripción Premium pendientes.")
+            st.info(f"Tienes **{len(pend)}** solicitud(es) de cambio al plan Profesional pendientes.")
             if st.button("Revisar suscripciones", icon=":material/payments:"):
                 go("Suscripciones")
 
@@ -385,9 +384,8 @@ def _abrir_imagen(up):
 
 
 def _limite_alcanzado(user):
-    if db.es_premium(user):
-        return False
-    return db.inspecciones_mes(user["id"]) >= int(db.get_config()["limite_basico"])
+    lim = db.limite_mensual(user)
+    return lim is not None and db.inspecciones_mes(user["id"]) >= lim
 
 
 def page_new(user):
@@ -400,8 +398,8 @@ def page_new(user):
     if not _modelo_listo():
         return
     if _limite_alcanzado(user):
-        st.warning(f"Alcanzaste el límite de {cfg['limite_basico']} inspecciones de este mes del plan Básico.")
-        if st.button("Ver plan Premium (inspecciones ilimitadas)", type="primary"):
+        st.warning(f"Alcanzaste el límite de {db.limite_mensual(user):,} inspecciones de este mes de tu plan.")
+        if not db.es_premium(user) and st.button("Ver plan Profesional (hasta 3,000 al mes)", type="primary"):
             go("Mi plan")
         return
 
@@ -616,7 +614,7 @@ def show_detail(user, insp_id):
                 time.sleep(0.5)
                 st.rerun()
     else:
-        st.info("🔒 Registrar revisiones humanas es parte del plan **Premium**.")
+        st.info("🔒 Registrar revisiones humanas es parte del plan **Profesional (Premium)**.")
 
 
 # ------------------------------------------------------------------ PREMIUM · Inspección por lote
@@ -649,6 +647,10 @@ def page_batch(user):
                 return
             if len(ups) > MAX_LOTE:
                 st.error(f"El máximo por lote es {MAX_LOTE} fotos.")
+                return
+            lim = db.limite_mensual(user)
+            if lim is not None and db.inspecciones_mes(user["id"]) + len(ups) > lim:
+                st.error(f"El lote supera las {lim:,} inspecciones al mes incluidas en tu plan.")
                 return
             resultados, errores = [], []
             barra = st.progress(0.0, text="Preparando…")
@@ -853,42 +855,45 @@ def page_plan(user):
     if user["rol"] == "Administrador":
         go("Suscripciones")
     cfg = db.get_config()
-    pm, pa = float(cfg["precio_mensual"]), float(cfg["precio_anual"])
+    pb, pp, impl = float(cfg["precio_basico"]), float(cfg["precio_profesional"]), float(cfg["cuota_implementacion"])
+    lb, lp = int(cfg["limite_basico_mes"]), int(cfg["limite_profesional_mes"])
     premium = db.es_premium(user)
-    head("Mi plan " + plan_chip(user), "Elige el plan que mejor se adapta al volumen de tu planta.")
+    head("Mi plan " + plan_chip(user), "Suscripción mensual por planta. Precios en MXN, sin IVA.")
+    usadas = db.inspecciones_mes(user["id"])
     if premium:
-        st.success(f"Tu suscripción **Premium** está activa hasta el **{user.get('plan_vence') or '—'}**.")
+        st.success(f"Plan **Profesional** vigente hasta el **{user.get('plan_vence') or '—'}** · "
+                   f"{usadas:,} de {lp:,} inspecciones usadas este mes.")
     else:
-        usadas = db.inspecciones_mes(user["id"])
-        st.info(f"Plan Básico · {usadas} de {cfg['limite_basico']} inspecciones usadas este mes.")
+        st.info(f"Plan **Básico** · {usadas:,} de {lb:,} inspecciones usadas este mes.")
 
     c1, c2 = st.columns(2, gap="large")
     c1.markdown(
-        f"""<div class="plan-card"><div class="muted">BÁSICO</div><div class="precio">$0 <span class="muted">MXN/mes</span></div>
-        <div class="muted">Para validar la inspección con IA.</div><ul>
+        f"""<div class="plan-card"><div class="muted">BÁSICO</div>
+        <div class="precio">${pb:,.0f} <span class="muted">MXN/mes</span></div>
+        <div class="muted">Para iniciar la inspección con IA en una línea.</div><ul>
         <li>✅ Inspección individual con IA</li><li>✅ Resultado, defecto, confianza y zona marcada</li>
-        <li>✅ Historial y reporte PDF por inspección</li><li>✅ Hasta {cfg['limite_basico']} inspecciones al mes</li>
+        <li>✅ Historial propio y reporte PDF por inspección</li><li>✅ Hasta {lb:,} inspecciones al mes</li>
         <li>❌ Inspección por lote</li><li>❌ Analítica de calidad</li><li>❌ Certificados por lote y Excel</li>
         <li>❌ Revisión humana trazable</li></ul></div>""", unsafe_allow_html=True)
     c2.markdown(
-        f"""<div class="plan-card destacado"><span class="chip chip-premium">RECOMENDADO</span>
-        <div class="muted" style="margin-top:.4rem">PREMIUM</div>
-        <div class="precio">${pm:,.0f} <span class="muted">MXN/mes</span></div>
-        <div class="muted">o ${pa:,.0f} MXN/año (ahorra {(1 - pa / (pm * 12)) * 100:.0f}%)</div><ul>
-        <li>✅ Todo lo del plan Básico</li><li>✅ <b>Inspecciones ilimitadas</b></li>
+        f"""<div class="plan-card destacado"><span class="chip chip-premium">PREMIUM</span>
+        <div class="muted" style="margin-top:.4rem">PROFESIONAL</div>
+        <div class="precio">${pp:,.0f} <span class="muted">MXN/mes</span></div>
+        <div class="muted">Para plantas con varios operadores y clientes que piden evidencia.</div><ul>
+        <li>✅ Todo lo del plan Básico</li><li>✅ <b>Hasta {lp:,} inspecciones al mes</b> y multiusuario</li>
         <li>✅ Inspección por lote (hasta {MAX_LOTE} fotos)</li>
         <li>✅ Analítica: FPY, Pareto, tendencias y desempeño por lote</li>
         <li>✅ Certificado de calidad PDF por lote</li><li>✅ Exportación a Excel</li>
         <li>✅ Revisión humana trazable</li></ul></div>""", unsafe_allow_html=True)
+    st.caption(f"Ambos planes incluyen una cuota única de implementación de ${impl:,.0f} MXN por cliente nuevo "
+               "(kit de cámara, iluminación LED y fixture, ajuste del modelo y capacitación de 1 día).")
 
     st.write("")
     if not premium:
-        st.subheader("Solicitar suscripción Premium")
+        st.subheader("Solicitar cambio al plan Profesional")
         with st.form("suscribir"):
-            a, b = st.columns(2)
-            periodo = a.radio("Periodo", ["Mensual", "Anual"], horizontal=True)
-            empresa = b.text_input("Empresa *", value=user.get("empresa") or "")
-            nota = st.text_input("Comentario (opcional)", placeholder="Ej. Necesitamos 3 estaciones de inspección.")
+            empresa = st.text_input("Empresa *", value=user.get("empresa") or "")
+            nota = st.text_input("Comentario (opcional)", placeholder="Ej. Tenemos 2 líneas SMT y 4 inspectores.")
             ok = st.checkbox("Entiendo que es una suscripción de demostración: no se realiza ningún cobro y el "
                              "administrador activa el plan.")
             if st.form_submit_button("Enviar solicitud", type="primary"):
@@ -897,16 +902,16 @@ def page_plan(user):
                 elif not ok:
                     st.error("Confirma la casilla para continuar.")
                 else:
-                    good, msg = db.solicitar_suscripcion(user["id"], periodo, pm if periodo == "Mensual" else pa,
-                                                         empresa, nota)
+                    good, msg = db.solicitar_suscripcion(user["id"], "Mensual", pp, empresa, nota)
                     (st.success if good else st.warning)(msg)
     hist = db.list_suscripciones(user["id"])
     if hist:
         st.subheader("Mis solicitudes y suscripciones")
-        st.dataframe(pd.DataFrame(hist)[["fecha_solicitud", "plan", "periodo", "monto", "estado", "fecha_inicio",
-                                         "fecha_fin"]]
+        h = pd.DataFrame(hist)
+        h["plan"] = h["plan"].map(lambda x: db.NOMBRE_PLAN.get(x, x))
+        st.dataframe(h[["fecha_solicitud", "plan", "periodo", "monto", "estado", "fecha_inicio", "fecha_fin"]]
                      .rename(columns={"fecha_solicitud": "Solicitud", "plan": "Plan", "periodo": "Periodo",
-                                      "monto": "Monto (MXN)", "estado": "Estado", "fecha_inicio": "Inicio",
+                                      "monto": "Monto (MXN/mes)", "estado": "Estado", "fecha_inicio": "Inicio",
                                       "fecha_fin": "Vence"}), hide_index=True)
 
 
@@ -917,7 +922,7 @@ def page_users(user):
     users = db.list_users()
     df = pd.DataFrame(users)
     df["Estado"] = df["activo"].map({1: "Activo", 0: "Inactivo"})
-    df["Plan"] = [("Premium" if db.es_premium(u) and u["rol"] != "Administrador" else
+    df["Plan"] = [("Profesional" if db.es_premium(u) and u["rol"] != "Administrador" else
                    ("Todo incluido" if u["rol"] == "Administrador" else "Básico")) for u in users]
     st.dataframe(df[["id", "nombre", "correo", "empresa", "rol", "Plan", "Estado", "creado"]]
                  .rename(columns={"id": "ID", "nombre": "Nombre", "correo": "Correo", "empresa": "Empresa",
@@ -981,15 +986,15 @@ def page_users(user):
 
 def page_subscriptions(user):
     require_role(user, "Administrador")
-    head("Suscripciones", "Aprueba solicitudes Premium y administra los planes de tus clientes.")
+    head("Suscripciones", "Aprueba cambios al plan Profesional (Premium) y administra los planes de tus clientes.")
     cfg = db.get_config()
     subs = db.list_suscripciones()
     activas = [s for s in subs if s["estado"] == "Activa" and (s["fecha_fin"] or "") >= date.today().isoformat()]
     pend = [s for s in subs if s["estado"] == "Pendiente"]
     mrr = sum(s["monto"] / (12 if s["periodo"] == "Anual" else 1) for s in activas)
-    kpis([("Clientes Premium activos", len(activas)), ("Solicitudes pendientes", len(pend)),
-          ("Ingreso mensual recurrente", f"${mrr:,.0f}", "MXN (estimado)"),
-          ("Precio Premium", f"${float(cfg['precio_mensual']):,.0f}", "MXN / mes")])
+    kpis([("Clientes Profesional activos", len(activas)), ("Solicitudes pendientes", len(pend)),
+          ("MRR del plan Profesional", f"${mrr:,.0f}", "MXN/mes (suscripciones activas)"),
+          ("Precio Profesional", f"${float(cfg['precio_profesional']):,.0f}", "MXN / mes por planta")])
     st.write("")
     st.subheader("Solicitudes pendientes")
     if not pend:
@@ -997,7 +1002,7 @@ def page_subscriptions(user):
     for s in pend:
         with st.container(border=True):
             c1, c2, c3 = st.columns([3, 1, 1])
-            c1.markdown(f"**{s['usuario']}** · {s['correo']}  \n{s['empresa'] or '—'} · Plan {s['plan']} "
+            c1.markdown(f"**{s['usuario']}** · {s['correo']}  \n{s['empresa'] or '—'} · Plan {db.NOMBRE_PLAN.get(s['plan'], s['plan'])} "
                         f"{s['periodo']} · ${s['monto']:,.0f} MXN · solicitado {s['fecha_solicitud']}"
                         + (f"  \n_{s['nota']}_" if s.get("nota") else ""))
             if c2.button("Aprobar", key=f"ap_{s['id']}", type="primary", icon=":material/check:"):
@@ -1032,9 +1037,9 @@ def page_subscriptions(user):
         with st.form("asignar"):
             c1, c2 = st.columns([2, 1])
             u = ops[c1.selectbox("Cliente", list(ops))]
-            plan = c2.selectbox("Plan", ["Premium · 30 días", "Premium · 365 días", "Básico"])
+            plan = c2.selectbox("Plan", ["Profesional · 30 días", "Profesional · 365 días", "Básico"])
             if st.form_submit_button("Aplicar", type="primary"):
-                if plan.startswith("Premium"):
+                if plan.startswith("Profesional"):
                     db.set_plan(u["id"], "Premium", 30 if "30" in plan else 365)
                 else:
                     db.set_plan(u["id"], "Básico")
@@ -1051,15 +1056,19 @@ def page_config(user):
                            help="Por debajo de este valor el resultado queda en 'Revisión manual'.")
         version = c2.text_input("Versión del modelo", value=cfg["version_modelo"])
         c3, c4, c5 = st.columns(3)
-        limite = c3.number_input("Inspecciones al mes (plan Básico)", 1, 10000, int(cfg["limite_basico"]))
-        pm = c4.number_input("Precio Premium mensual (MXN)", 0, 100000, int(float(cfg["precio_mensual"])), 100)
-        pa = c5.number_input("Precio Premium anual (MXN)", 0, 1000000, int(float(cfg["precio_anual"])), 500)
+        pb = c3.number_input("Precio plan Básico (MXN/mes)", 0, 100000, int(float(cfg["precio_basico"])), 10)
+        pp = c4.number_input("Precio plan Profesional (MXN/mes)", 0, 100000, int(float(cfg["precio_profesional"])), 10)
+        impl = c5.number_input("Cuota de implementación (MXN, única)", 0, 100000,
+                               int(float(cfg["cuota_implementacion"])), 100)
+        c6, c7 = st.columns(2)
+        lb = c6.number_input("Inspecciones al mes · Básico", 1, 100000, int(cfg["limite_basico_mes"]))
+        lp = c7.number_input("Inspecciones al mes · Profesional", 1, 100000, int(cfg["limite_profesional_mes"]))
         if st.form_submit_button("Guardar", type="primary"):
             db.set_config("umbral_confianza", round(umbral, 2))
             db.set_config("version_modelo", version.strip() or "visionai-mlp-v2")
-            db.set_config("limite_basico", int(limite))
-            db.set_config("precio_mensual", int(pm))
-            db.set_config("precio_anual", int(pa))
+            for k, v in (("precio_basico", pb), ("precio_profesional", pp), ("cuota_implementacion", impl),
+                         ("limite_basico_mes", lb), ("limite_profesional_mes", lp)):
+                db.set_config(k, int(v))
             st.success("Configuración guardada.")
 
     st.subheader("Estado del modelo")
